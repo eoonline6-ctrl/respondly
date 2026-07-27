@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 
-const GROQ_API_KEY = process.env.GROQ_API_KEY
+const GROQ_API_KEY = process.env.GROQ_API_KEY?.trim()
 
 const VALID_TONES = ["friendly", "professional", "apologetic", "firm"]
 const VALID_CHANNELS = ["whatsapp", "instagram", "facebook", "email"]
@@ -38,7 +38,10 @@ Return exactly 3 distinct replies. Each should take a completely different appro
 Separate each reply with "---REPLY_BREAK---"`
 
 export async function POST(request: Request) {
+  console.log("[Respondly] GROQ_API_KEY present:", !!GROQ_API_KEY, "| length:", GROQ_API_KEY?.length ?? 0)
+
   if (!GROQ_API_KEY) {
+    console.error("[Respondly] GROQ_API_KEY is missing. Check .env.local")
     return NextResponse.json(
       { error: "API key not configured" },
       { status: 500 }
@@ -113,7 +116,7 @@ Sound like a real person who genuinely cares.`
 
     if (!response.ok) {
       const errorData = await response.text()
-      console.error("Groq API error:", errorData)
+      console.error(`[Respondly] Groq API error (HTTP ${response.status}):`, errorData)
       return NextResponse.json(
         { error: "Failed to generate replies" },
         { status: response.status }
@@ -124,6 +127,7 @@ Sound like a real person who genuinely cares.`
     const content = data.choices?.[0]?.message?.content
 
     if (!content) {
+      console.error("[Respondly] Groq returned empty content:", JSON.stringify(data).slice(0, 500))
       return NextResponse.json(
         { error: "No content in response" },
         { status: 500 }
@@ -144,7 +148,7 @@ Sound like a real person who genuinely cares.`
 
     return NextResponse.json({ replies })
   } catch (error) {
-    console.error("Generation error:", error)
+    console.error("[Respondly] Generation error:", error instanceof Error ? error.message : error)
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }
