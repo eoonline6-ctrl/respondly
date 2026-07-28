@@ -38,7 +38,12 @@ Return exactly 3 distinct replies. Each should take a completely different appro
 Separate each reply with "---REPLY_BREAK---"`
 
 export async function POST(request: Request) {
-  console.log("[Respondly] GROQ_API_KEY present:", !!GROQ_API_KEY, "| length:", GROQ_API_KEY?.length ?? 0)
+  console.log("[Respondly] ⬇️ Route /api/generate POST called")
+
+  const keyPresent = !!GROQ_API_KEY
+  const keyLength = GROQ_API_KEY?.length ?? 0
+  const keyPreview = keyPresent ? GROQ_API_KEY!.slice(0, 4) + "..." + GROQ_API_KEY!.slice(-4) : "NONE"
+  console.log("[Respondly] GROQ_API_KEY present:", keyPresent, "| length:", keyLength, "| preview:", keyPreview)
 
   if (!GROQ_API_KEY) {
     console.error("[Respondly] GROQ_API_KEY is missing. Check .env.local")
@@ -94,25 +99,31 @@ Each reply should be natural and human-like. Vary the approach between the 3 opt
 Do NOT use generic phrases like "Thank you for reaching out" or "We apologize for the inconvenience".
 Sound like a real person who genuinely cares.`
 
-    const response = await fetch(
-      "https://api.groq.com/openai/v1/chat/completions",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${GROQ_API_KEY}`,
-        },
-        body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
-          messages: [
-            { role: "system", content: SYSTEM_PROMPT },
-            { role: "user", content: userPrompt },
-          ],
-          temperature: 0.8,
-          max_tokens: 1024,
-        }),
-      }
-    )
+    const requestBody = {
+      model: "llama-3.3-70b-versatile",
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        { role: "user", content: userPrompt },
+      ],
+      temperature: 0.8,
+      max_tokens: 1024,
+    }
+
+    const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+    console.log("[Respondly] 🚀 Fetching Groq API at:", GROQ_URL)
+    console.log("[Respondly] Request body model:", requestBody.model, "| messages:", requestBody.messages.length)
+    console.log("[Respondly] User prompt length:", userPrompt.length, "chars")
+
+    const response = await fetch(GROQ_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${GROQ_API_KEY}`,
+      },
+      body: JSON.stringify(requestBody),
+    })
+
+    console.log("[Respondly] ✅ Groq responded with HTTP status:", response.status, response.statusText)
 
     if (!response.ok) {
       const errorData = await response.text()
